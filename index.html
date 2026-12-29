@@ -8,13 +8,13 @@
     script-src 'self' https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline';
     img-src 'self' https: data:;
-    connect-src 'self' https://api.lanyard.rest wss://api.lanyard.rest https://lrclib.net https://api.lrcmux.dev https://api-public.cs-prod.leetify.com https://api.minetools.eu;
+    connect-src 'self' https://api.lanyard.rest wss://api.lanyard.rest https://lrclib.net https://api.lrcmux.dev https://api.github.com https://github-contributions-api.jogruber.de https://api.minetools.eu https://playerdb.co;
   ">
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>SfymmiK's Webpage</title>
   <meta name="description" content="SfymmiK – 16 y/o programmer from Poland. Unix-like OS enthusiast, web developer, low-level tinkerer.">
   <meta name="author" content="Szymon Grajner (SfymmiK)">
-  <meta name="theme-color" content="#0f0f0f">
+  <meta name="theme-color" content="#0b0b0f">
   <meta name="referrer" content="no-referrer">
   <meta name="title" content="SfymmiK's Webpage">
   <meta property="og:title" content="SfymmiK's Webpage">
@@ -24,30 +24,36 @@
   <meta property="og:description" content="SfymmiK – 16 y/o programmer from Poland, into Unix-like OS, low-level experiments, and web dev.">
   <meta property="og:image" content="https://sfymmik.xyz/images/pfp-512.png">
   <link rel="canonical" href="https://sfymmik.xyz/">
-  <link rel="preconnect" href="https://lrclib.net" crossorigin>
-  <link rel="preconnect" href="https://api.lrcmux.dev" crossorigin>
+  <link rel="preconnect" href="https://api.lanyard.rest" crossorigin>
+  <link rel="dns-prefetch" href="//lrclib.net">
+  <link rel="dns-prefetch" href="//api.lrcmux.dev">
+  <link rel="dns-prefetch" href="//cdn.discordapp.com">
+  <link rel="dns-prefetch" href="//api.github.com">
+  <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+  <link rel="preload" href="css/fonts/ibm_bios-2y.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="images/pfp-256.webp" as="image" type="image/webp" fetchpriority="high">
   <script src="js/boot.js"></script>
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="icon" type="image/png" sizes="256x256" href="images/pfp-256.png">
-  <link rel="apple-touch-icon" href="images/pfp-256.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
   <script src="js/rpc.js" defer></script>
   <script src="js/animations.js" defer></script>
   <script src="js/quotes_data.js" defer></script>
   <script src="js/quote.js" defer></script>
   <script src="js/games.js" defer></script>
   <script src="js/age.js" defer></script>
-  <script src="js/cs2.js" defer></script>
+  <script src="js/github.js" defer></script>
   <script src="js/mc.js" defer></script>
-  <script src="js/BMPR/bmpr.js" defer></script> <!-- my BMP renderer :) -->
+  <script src="js/BMPR/bmpr.js" defer></script>
 </head>
 <body>
-  <!-- background canvas -->
+
   <canvas id="particles" aria-hidden="true"></canvas>
 
   <div id="content">
-    <!-- header -->
+
     <header>
-      <img class="avatar" src="images/pfp-256.png" alt="SfymmiK" />
+      <img class="avatar" src="images/pfp-256.webp" alt="SfymmiK" width="120" height="120" decoding="async" fetchpriority="high" />
       <div class="header-text">
         <h1>SfymmiK's Webpage</h1>
         <ul class="nav">
@@ -60,55 +66,57 @@
     </header>
 
     <main>
-    <!-- quote -->
+
     <blockquote class="daily-quote">
       <span id="quoteText">Loading quote...</span>
       <br>
       <small id="quoteAuthor"></small>
     </blockquote>
 
-    <!-- about -->
     <section id="about">
       <h2>about</h2>
       <ul>
         <li>Pronouns: He/Him</li>
         <li><a href="https://en.wikipedia.org/wiki/Asexuality" target="_blank" rel="noopener noreferrer">Asexual</a></li>
+        <li>Professionally underpaid</li>
       </ul>
       <p>I'm a <code class="my-age">16</code> year old programmer, and I'm also a Unix-Like Operating Systems enjoyer — building &amp; breaking things.</p>
       <p>I mainly work on web development and low-level experiments, often sharing my projects for others to explore.</p>
       <p>I use Arch/FreeBSD (couldn't imagine working on any other OS).</p>
     </section>
 
-    <!-- activity -->
     <section id="activity">
       <h2>activity</h2>
       <div class="rpc-card" id="rpc">
         <div class="rpc-top">
           <div class="rpc-profile">
-            <img class="rpc-avatar" id="rpcAvatar" src="images/pfp-256.png" alt="Avatar">
+            <img class="rpc-avatar" id="rpcAvatar" src="images/pfp-256.webp" alt="Avatar" width="256" height="256" decoding="async">
             <div class="rpc-who">
               <div class="rpc-title">(Discord) Activity</div>
               <div class="rpc-name" id="rpcName">—</div>
+              <div class="rpc-custom-status" id="rpcCustomStatus" hidden></div>
             </div>
           </div>
-          <div class="rpc-pill">
+          <div class="rpc-pill" id="rpcPill">
             <span class="rpc-dot" id="rpcDot"></span>
             <span class="rpc-status-text" id="rpcStatusText">Connecting…</span>
           </div>
         </div>
         <div class="rpc-block" id="rpcGameBlock">
-          <div class="rpc-label">Playing</div>
+          <div class="rpc-label" id="rpcGameLabel">Playing</div>
           <div class="rpc-line">
             <img class="rpc-icon" id="gameIcon" alt="" hidden>
             <div class="rpc-info">
-              <div class="rpc-value" id="rpcGame">—</div>
+              <div class="rpc-value-row">
+                <div class="rpc-value" id="rpcGame">—</div>
+                <span class="rpc-elapsed" id="rpcElapsed" hidden></span>
+              </div>
               <div class="rpc-sub" id="rpcDetails">—</div>
             </div>
           </div>
         </div>
         <div class="rpc-sep" id="rpcSep"></div>
         <div class="rpc-block spotify" id="rpcSpotifyBlock">
-          <span class="sp-expand" id="spExpand" aria-hidden="true" hidden>⤢</span>
           <div class="rpc-label">(Spotify) Listening to, in this moment..</div>
           <div class="rpc-line">
             <div class="sp-record" id="spRecord" hidden>
@@ -120,39 +128,62 @@
               <div class="rpc-value" id="spTrack">—</div>
               <div class="rpc-sub" id="spArtist">—</div>
             </div>
-            <!-- inline lyrics -->
+
             <div id="lyricsSection" class="lyrics-inline" hidden>
               <p id="lyricsStatus"></p>
               <div id="lyricsContainer"></div>
             </div>
           </div>
+          <div class="sp-progress" id="spProgress" hidden>
+            <div class="sp-progress-track"><div class="sp-progress-fill" id="spProgressFill"></div></div>
+            <div class="sp-times"><span id="spElapsed">0:00</span><span id="spDuration">0:00</span></div>
+          </div>
+          <a class="sp-link" id="spLink" href="#" target="_blank" rel="noopener noreferrer" hidden>open in spotify ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- games -->
     <section id="games">
-      <h2>games</h2>
-      <p>I also play some games besides coding:</p>
+      <h2>github &amp; games</h2>
+      <p>A quick look at my GitHub, plus a game I play:</p>
       <ul class="game-list">
-        <li class="game-list-item" id="game-cs2">
-          <button class="game-trigger" type="button" aria-expanded="false" aria-controls="cs2-card">Counter-Strike 2</button>
-          <div class="game-card" id="cs2-card">
+        <li class="game-list-item" id="game-github">
+          <button class="game-trigger" type="button" aria-expanded="false" aria-controls="github-card">GitHub</button>
+          <div class="game-card gh-card" id="github-card">
             <div class="game-card-header">
-              <img alt="SfymmiK's CS2 avatar" class="game-pfp" id="game-pfp" hidden>
-              <span class="game-card-title" id="cs2-nickname">SfymmiK</span>
+              <img alt="SfymmiK's GitHub avatar" class="game-pfp" id="gh-avatar" width="40" height="40" loading="lazy" decoding="async" hidden>
+              <span class="game-card-title" id="gh-name">SFYMMIK</span>
             </div>
             <div class="game-card-body">
-              <div class="game-stat">
-                <span class="game-stat-label">Premier</span>
-                <span class="cs2-premier-rating" id="cs2-premier">Loading...</span>
-              </div>
-              <div class="game-stat">
-                <span class="game-stat-label">Wingman</span>
-                <div class="cs2-wingman-wrap">
-                  <img alt="Wingman Rank" class="cs2-wingman-img" id="cs2-wingman-img" hidden>
-                  <span class="cs2-wingman-name" id="cs2-wingman-name">Loading...</span>
+              <div class="gh-grid">
+                <div class="gh-cell">
+                  <span class="gh-cell-label">Repos</span>
+                  <span class="gh-cell-value" id="gh-repos">—</span>
                 </div>
+                <div class="gh-cell">
+                  <span class="gh-cell-label">Followers</span>
+                  <span class="gh-cell-value" id="gh-followers">—</span>
+                </div>
+                <div class="gh-cell">
+                  <span class="gh-cell-label">Stars</span>
+                  <span class="gh-cell-value" id="gh-stars">—</span>
+                </div>
+                <div class="gh-cell">
+                  <span class="gh-cell-label" id="gh-commits-label">Commits</span>
+                  <span class="gh-cell-value" id="gh-commits">—</span>
+                </div>
+                <div class="gh-cell">
+                  <span class="gh-cell-label" id="gh-contribs-label">Contribs</span>
+                  <span class="gh-cell-value" id="gh-contribs">—</span>
+                </div>
+                <div class="gh-cell">
+                  <span class="gh-cell-label" id="gh-active-label">Active days</span>
+                  <span class="gh-cell-value" id="gh-active">—</span>
+                </div>
+              </div>
+              <div class="gh-meta">
+                <span>Joined <span id="gh-joined">—</span></span>
+                <span>Latest repo <span id="gh-latest">—</span></span>
               </div>
             </div>
           </div>
@@ -164,14 +195,13 @@
               <span class="game-card-title" id="mc-nickname">SfymmiK</span>
             </div>
             <div class="game-card-body">
-              <div id="mc-3d-viewer" class="mc-viewer"></div>
+              <div id="mc-3d-viewer" class="mc-viewer" aria-label="Minecraft skin viewer"></div>
             </div>
           </div>
         </li>
       </ul>
     </section>
 
-    <!-- projects -->
     <section id="projects">
       <h2>projects</h2>
       <p>Some of my current work:</p>
@@ -184,7 +214,6 @@
       </ol>
     </section>
 
-    <!-- organizations -->
     <section id="organizations">
       <h2>organizations</h2>
       <ul>
@@ -192,7 +221,6 @@
       </ul>
     </section>
 
-    <!-- elsewhere -->
     <section id="elsewhere">
       <h2>elsewhere</h2>
       <ul>
@@ -203,7 +231,6 @@
       </ul>
     </section>
 
-    <!-- friends -->
     <section id="friends">
       <h2>friends</h2>
       <div class="friends-grid">
@@ -215,7 +242,6 @@
       </div>
     </section>
 
-    <!-- linkback -->
     <section class="linkback">
       <h2>linkback</h2>
       <p>If you like my work, you can mention my website via an 88×31 button:</p>
@@ -245,52 +271,26 @@
     </section>
     </main>
 
-    <!-- footer -->
     <footer>
       <div class="badges">
-        <a href="https://kernel.org/" target="_blank" rel="noopener noreferrer"><img src="images/madeon_linux.gif" alt="Linux" width="88" height="31"></a>
-        <a href="https://archlinux.org" target="_blank" rel="noopener noreferrer"><img src="images/arch-badge.png" alt="Arch Linux" width="88" height="31"></a>
+        <a href="https://kernel.org/" target="_blank" rel="noopener noreferrer"><img src="images/madeon_linux.gif" alt="Linux" width="88" height="31" loading="lazy" decoding="async"></a>
+        <a href="https://archlinux.org" target="_blank" rel="noopener noreferrer"><img src="images/arch-badge.png" alt="Arch Linux" width="88" height="31" loading="lazy" decoding="async"></a>
         <bmp-img src="images/button.bmp" alt="SfymmiK" title="SfymmiK" width="88" height="31"></bmp-img>
-        <a href="https://sdgscryv.xyz" target="_blank" rel="noopener noreferrer"><img src="images/sdgScryv.gif" alt="sdgScryv" width="88" height="31"></a>
-        <a href="https://freebsd.org" target="_blank" rel="noopener noreferrer"><img src="images/freebsd-badge.png" alt="FreeBSD" width="88" height="31"></a>
-        <a href="https://gentoo.org" target="_blank" rel="noopener noreferrer"><img src="images/gentoo-badge.png" alt="Gentoo" width="88" height="31"></a>
-        <img src="images/eu.png" alt="European Union" width="88" height="31">
-        <img src="images/right2repair.png" alt="Right to Repair" width="88" height="31">
+        <a href="https://sdgscryv.xyz" target="_blank" rel="noopener noreferrer"><img src="images/sdgScryv.gif" alt="sdgScryv" width="88" height="31" loading="lazy" decoding="async"></a>
+        <a href="https://freebsd.org" target="_blank" rel="noopener noreferrer"><img src="images/freebsd-badge.png" alt="FreeBSD" width="88" height="31" loading="lazy" decoding="async"></a>
+        <a href="https://gentoo.org" target="_blank" rel="noopener noreferrer"><img src="images/gentoo-badge.png" alt="Gentoo" width="88" height="31" loading="lazy" decoding="async"></a>
+        <img src="images/eu.png" alt="European Union" width="88" height="31" loading="lazy" decoding="async">
+        <img src="images/right2repair.png" alt="Right to Repair" width="88" height="31" loading="lazy" decoding="async">
       </div>
       <hr>
       <p>Powered by FreeBSD</p>
       <p><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">stop animations</button></p>
       <p>
         Made by Szymon Grajner (SfymmiK)
-        <a href="https://git.sfymmik.xyz/SfymmiK/sfymmik.xyz" target="_blank" rel="noopener noreferrer"><img id="git-svg" src="images/git.svg" alt="Git"></a>
+        <a href="https://git.sfymmik.xyz/SfymmiK/sfymmik.xyz" target="_blank" rel="noopener noreferrer"><img id="git-svg" src="images/git.svg" alt="Git" loading="lazy" decoding="async"></a>
       </p>
       <p>Licensed under the <a href="https://git.sfymmik.xyz/SfymmiK/sfymmik.xyz/raw/branch/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a></p>
     </footer>
-  </div>
-
-  <!-- lyrics overlay -->
-  <div class="lyrics-overlay" id="lyricsOverlay" role="dialog" aria-modal="true" aria-label="Now playing lyrics" hidden>
-    <img class="ov-bg-art" id="ovBgArt" alt="" aria-hidden="true">
-    <div class="ov-bg-lyrics" id="ovBgLyrics" aria-hidden="true">
-      <div class="ov-bg-line ov-bg-prev" id="ovBgPrev"></div>
-      <div class="ov-bg-line ov-bg-cur" id="ovBgCur"></div>
-      <div class="ov-bg-line ov-bg-next" id="ovBgNext"></div>
-    </div>
-    <button class="ov-close" id="ovClose" type="button" aria-label="Close lyrics">✕</button>
-    <div class="ov-content">
-      <div class="sp-record sp-record--lg">
-        <div class="sp-disc">
-          <img class="rpc-cover" id="ovCover" alt="">
-        </div>
-      </div>
-      <div class="ov-track">
-        <div class="ov-title" id="ovTitle">—</div>
-        <div class="ov-artist" id="ovArtist">—</div>
-      </div>
-      <div class="ov-lyrics" id="ovLyrics">
-        <div class="ov-lyric-list" id="ovLyricList"></div>
-      </div>
-    </div>
   </div>
 
 </body>

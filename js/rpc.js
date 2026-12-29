@@ -5,51 +5,38 @@ document.addEventListener("DOMContentLoaded", () => {
   const WS_URL = "wss://api.lanyard.rest/socket";
   const API_URL = `https://api.lanyard.rest/v1/users/${USER_ID}`;
 
-  // elements
   const dot = document.getElementById("rpcDot");
   const statusText = document.getElementById("rpcStatusText");
+  const rpcPill = document.getElementById("rpcPill");
   const avatar = document.getElementById("rpcAvatar");
   const nameEl = document.getElementById("rpcName");
+  const customStatusEl = document.getElementById("rpcCustomStatus");
+  const gameLabelEl = document.getElementById("rpcGameLabel");
   const gameIcon = document.getElementById("gameIcon");
   const gameEl = document.getElementById("rpcGame");
+  const elapsedEl = document.getElementById("rpcElapsed");
   const detailsEl = document.getElementById("rpcDetails");
   const spCover = document.getElementById("spCover");
   const spRecord = document.getElementById("spRecord");
   const spTrack = document.getElementById("spTrack");
   const spArtist = document.getElementById("spArtist");
-  // game + spotify blocks
+  const spProgress = document.getElementById("spProgress");
+  const spProgressFill = document.getElementById("spProgressFill");
+  const spElapsed = document.getElementById("spElapsed");
+  const spDuration = document.getElementById("spDuration");
+  const spLink = document.getElementById("spLink");
   const rpcGameBlock = document.getElementById("rpcGameBlock");
   const rpcSep = document.getElementById("rpcSep");
   const rpcSpotifyBlock = document.getElementById("rpcSpotifyBlock");
-  // lyrics elements
   const lyricsSection = document.getElementById("lyricsSection");
   const lyricsContainer = document.getElementById("lyricsContainer");
   const lyricsStatus = document.getElementById("lyricsStatus");
-  // overlay elements
-  const contentEl = document.getElementById("content");
-  const spExpand = document.getElementById("spExpand");
-  const overlay = document.getElementById("lyricsOverlay");
-  const ovClose = document.getElementById("ovClose");
-  const ovCover = document.getElementById("ovCover");
-  const ovTitle = document.getElementById("ovTitle");
-  const ovArtist = document.getElementById("ovArtist");
-  const ovLyrics = document.getElementById("ovLyrics");
-  const ovLyricList = document.getElementById("ovLyricList");
-  const ovBgArt = document.getElementById("ovBgArt");
-  const ovBgLyrics = document.getElementById("ovBgLyrics");
-  const ovBgPrev = document.getElementById("ovBgPrev");
-  const ovBgCur = document.getElementById("ovBgCur");
-  const ovBgNext = document.getElementById("ovBgNext");
-
-  // bail if anything's missing
   const required = {
-    dot, statusText, avatar, nameEl,
-    gameIcon, gameEl, detailsEl,
-    spCover, spRecord, spTrack, spArtist,
+    dot, statusText, rpcPill, avatar, nameEl, customStatusEl,
+    gameLabelEl, gameIcon, gameEl, elapsedEl, detailsEl,
+    spCover, spRecord, spTrack, spArtist, spProgress, spProgressFill, spElapsed, spDuration, spLink,
     rpcGameBlock, rpcSep, rpcSpotifyBlock,
-    lyricsSection, lyricsContainer, lyricsStatus,
-    spExpand, overlay, ovClose, ovCover, ovTitle, ovArtist, ovLyrics, ovLyricList,
-    ovBgArt, ovBgLyrics, ovBgPrev, ovBgCur, ovBgNext
+    lyricsSection, lyricsContainer, lyricsStatus
   };
   for (const [k, v] of Object.entries(required)) {
     if (!v) {
@@ -58,7 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // status
   const statusColor = {
     online: "#3ba55d",
     idle: "#faa61a",
@@ -66,7 +52,14 @@ document.addEventListener("DOMContentLoaded", () => {
     offline: "#747f8d"
   };
 
-  // album art
+  const ACTIVITY_LABELS = {
+    0: "Playing",
+    1: "Streaming",
+    2: "Listening to",
+    3: "Watching",
+    5: "Competing in"
+  };
+
   function setAlbumArt(url) {
     if (url) {
       spCover.src = url;
@@ -78,7 +71,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // set text + tooltip, animate on change
   function setText(el, text) {
     if (el.textContent === text) return;
     el.textContent = text;
@@ -93,7 +85,6 @@ document.addEventListener("DOMContentLoaded", () => {
       : "Offline";
   }
 
-  // discord avatar
   function discordAvatarUrl(user) {
     if (user?.avatar) {
       return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
@@ -103,10 +94,47 @@ document.addEventListener("DOMContentLoaded", () => {
     return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
   }
 
-  function pickGame(activities = []) {
-    return activities.find(a => a.type === 0 && (a.name || "").toLowerCase() !== "spotify")
-      || activities.find(a => a.type === 0)
-      || null;
+  function pickActivities(activities = []) {
+    return activities.filter(a => {
+      if (!a || !ACTIVITY_LABELS[a.type]) return false;
+      if (a.type !== 2) return true;
+      return !((a.name || "").toLowerCase() === "spotify" || (a.id || "").startsWith("spotify:"));
+    });
+  }
+
+  function findCustomStatus(activities = []) {
+    return activities.find(a => a && a.type === 4 && (a.state || a.emoji)) || null;
+  }
+
+  function renderCustomStatus(activity) {
+    customStatusEl.textContent = "";
+    if (!activity) {
+      customStatusEl.hidden = true;
+      customStatusEl.removeAttribute("title");
+      return;
+    }
+
+    const emoji = activity.emoji;
+    const textParts = [];
+    if (emoji?.id) {
+      const img = document.createElement("img");
+      const ext = emoji.animated ? "gif" : "png";
+      img.src = `https://cdn.discordapp.com/emojis/${emoji.id}.${ext}?size=32`;
+      img.alt = emoji.name || "";
+      img.width = 14;
+      img.height = 14;
+      img.loading = "lazy";
+      img.decoding = "async";
+      customStatusEl.appendChild(img);
+    } else if (emoji?.name) {
+      textParts.push(emoji.name);
+    }
+    if (activity.state) textParts.push(activity.state);
+
+    const text = textParts.join(" ");
+    if (text) customStatusEl.appendChild(document.createTextNode(text));
+    customStatusEl.hidden = !customStatusEl.childNodes.length;
+    customStatusEl.title = text;
   }
 
   function activityAssetUrl(activity, which = "large") {
@@ -117,23 +145,45 @@ document.addEventListener("DOMContentLoaded", () => {
     return `https://cdn.discordapp.com/app-assets/${activity.application_id}/${key}.png`;
   }
 
-  // lyrics engine
+  function formatClock(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const minutes = Math.floor(total / 60);
+    const seconds = String(total % 60).padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  }
+
+  function formatElapsed(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes > 0) return `${minutes}m`;
+    return `${total}s`;
+  }
+
   let syncedLyrics = [];
   let lastLyricsTrackId = null;
   let spotifyStartMs = null;
-  let lyricsRafId = null;
+  let lyricsTickId = null;
   let lastActiveIdx = -1;
   const lyricsCache = new Map();
-  let currentTrack = { id: "", song: "", artist: "", album: "", cover: null, duration: 0 };
-  let lyricEls = [];
-  let builtLyricsRef = null;
+  let currentTrack = { id: "", song: "", artist: "", album: "", duration: 0, startMs: null, endMs: null };
   let lyricsRequestSeq = 0;
   let lyricsRetryTimer = null;
   let lyricsRetryCount = 0;
   let lyricsState = "idle";
+  let progressTimer = null;
+
+  let currentActivities = [];
+  let activityIndex = 0;
+  let activityTimer = null;
+  let activityTicks = 0;
+  let activitySignature = "";
 
   const LYRICS_TIMEOUT_MS = 6000;
   const LYRICS_CACHE_MAX = 60;
+  const LYRICS_TICK_MS = 100;
+  const ACTIVITY_ROTATE_MS = 8000;
   const LRCLIB_CLIENT = "SfymmiK-Website/1.0 (+https://sfymmik.xyz)";
   let lrclibCooldownUntil = 0;
 
@@ -281,7 +331,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return res;
     } catch (error) {
-      // network/preflight failed, probably an outage
       lrclibCooldownUntil = Date.now() + 30000;
       throw error;
     }
@@ -433,7 +482,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function tickLyrics() {
-    if (!syncedLyrics.length || spotifyStartMs == null) return;
+    if (!syncedLyrics.length || spotifyStartMs == null) {
+      stopLyricsTicker();
+      return;
+    }
     const elapsedSec = (Date.now() - spotifyStartMs) / 1000;
     let idx = -1;
     for (let i = 0; i < syncedLyrics.length; i++) {
@@ -443,21 +495,57 @@ document.addEventListener("DOMContentLoaded", () => {
     if (idx !== lastActiveIdx) {
       lastActiveIdx = idx;
       renderCurrentLine(idx);
-      if (!overlay.hidden) renderOverlayLyrics(idx);
     }
-    lyricsRafId = requestAnimationFrame(tickLyrics);
   }
 
   function startLyricsTicker() {
     stopLyricsTicker();
     lastActiveIdx = -1;
-    lyricsRafId = requestAnimationFrame(tickLyrics);
-  }
-  function stopLyricsTicker() {
-    if (lyricsRafId) {
-      cancelAnimationFrame(lyricsRafId);
-      lyricsRafId = null;
+    if (!syncedLyrics.length || spotifyStartMs == null) return;
+    tickLyrics();
+    if (!document.hidden) {
+      lyricsTickId = window.setInterval(tickLyrics, LYRICS_TICK_MS);
     }
+  }
+
+  function stopLyricsTicker() {
+    if (lyricsTickId) {
+      clearInterval(lyricsTickId);
+      lyricsTickId = null;
+    }
+  }
+
+  function updateSpotifyProgress() {
+    const { startMs, endMs } = currentTrack;
+    if (startMs == null || endMs == null || endMs <= startMs) return;
+    const total = endMs - startMs;
+    const elapsed = Math.max(0, Math.min(total, Date.now() - startMs));
+    spProgressFill.style.width = `${((elapsed / total) * 100).toFixed(2)}%`;
+    spElapsed.textContent = formatClock(elapsed);
+    spDuration.textContent = formatClock(total);
+  }
+
+  function startProgressTicker() {
+    stopProgressTicker();
+    updateSpotifyProgress();
+    if (!document.hidden) {
+      progressTimer = window.setInterval(updateSpotifyProgress, 500);
+    }
+  }
+
+  function stopProgressTicker() {
+    if (progressTimer) {
+      clearInterval(progressTimer);
+      progressTimer = null;
+    }
+  }
+
+  function hideSpotifyProgress() {
+    stopProgressTicker();
+    spProgress.hidden = true;
+    spProgressFill.style.width = "0%";
+    spElapsed.textContent = "0:00";
+    spDuration.textContent = "0:00";
   }
   function clearLyrics() {
     stopLyricsTicker();
@@ -467,14 +555,12 @@ document.addEventListener("DOMContentLoaded", () => {
     lyricsState = "idle";
     lyricsRequestSeq++;
     syncedLyrics = [];
-    builtLyricsRef = null;
     lastLyricsTrackId = null;
     spotifyStartMs = null;
     lastActiveIdx = -1;
     lyricsContainer.innerHTML = "";
     lyricsStatus.textContent = "";
     lyricsSection.hidden = true;
-    closeOverlay();
   }
 
   function scheduleLyricsRetry() {
@@ -495,13 +581,11 @@ document.addEventListener("DOMContentLoaded", () => {
     lyricsRetryTimer = null;
     lyricsState = "loading";
     syncedLyrics = [];
-    builtLyricsRef = null;
     lastActiveIdx = -1;
     stopLyricsTicker();
     lyricsSection.hidden = false;
     lyricsContainer.innerHTML = "";
     lyricsStatus.textContent = isRetry ? "Retrying lyrics…" : "Loading lyrics…";
-    if (!overlay.hidden) renderOverlayLyrics(-1);
 
     fetchSyncedLyrics(
       currentTrack.song,
@@ -529,101 +613,23 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "Couldn't load lyrics — retrying…"
           : "Couldn't load lyrics right now";
       }
-
-      if (!overlay.hidden) renderOverlayLyrics(-1);
     }).catch(error => {
       if (requestId !== lyricsRequestSeq) return;
       lyricsState = "error";
       lyricsStatus.textContent = scheduleLyricsRetry()
         ? "Couldn't load lyrics — retrying…"
         : "Couldn't load lyrics right now";
-      if (!overlay.hidden) renderOverlayLyrics(-1);
       console.warn("[Lyrics] unexpected error:", error);
     });
   }
 
-  // lyrics overlay
-  function setPlayable(on) {
-    rpcSpotifyBlock.classList.toggle("is-playing", on);
-    spExpand.hidden = !on;
-    if (on) {
-      rpcSpotifyBlock.setAttribute("role", "button");
-      rpcSpotifyBlock.setAttribute("tabindex", "0");
-      rpcSpotifyBlock.setAttribute("aria-haspopup", "dialog");
+  function setSpotifyLink(trackId) {
+    if (trackId) {
+      spLink.href = `https://open.spotify.com/track/${encodeURIComponent(trackId)}`;
+      spLink.hidden = false;
     } else {
-      rpcSpotifyBlock.removeAttribute("role");
-      rpcSpotifyBlock.removeAttribute("tabindex");
-      rpcSpotifyBlock.removeAttribute("aria-haspopup");
-    }
-  }
-
-  let closeTimer = null;
-
-  function openOverlay() {
-    // clicking while closing = cancel close
-    if (overlay.classList.contains("closing")) {
-      clearTimeout(closeTimer);
-      overlay.classList.remove("closing");
-      return;
-    }
-    if (!overlay.hidden || !currentTrack.song) return;
-    clearTimeout(closeTimer);
-    overlay.hidden = false;
-    document.body.classList.add("overlay-open");
-    // block the page behind
-    if (contentEl) contentEl.inert = true;
-    updateOverlayTrack();
-    renderOverlayLyrics(lastActiveIdx);
-    ovClose.focus();
-  }
-
-  function closeOverlay() {
-    if (overlay.hidden || overlay.classList.contains("closing")) return;
-    const hadFocus = overlay.contains(document.activeElement);
-
-    const finish = () => {
-      clearTimeout(closeTimer);
-      overlay.classList.remove("closing");
-      overlay.hidden = true;
-      document.body.classList.remove("overlay-open");
-      if (contentEl) contentEl.inert = false;
-      // restore focus
-      if (hadFocus && rpcSpotifyBlock.hasAttribute("tabindex")) {
-        rpcSpotifyBlock.focus();
-      }
-    };
-
-    // no motion = instant close
-    if (document.documentElement.matches(".reduced-motion, .motion-off")) {
-      finish();
-      return;
-    }
-
-    overlay.classList.add("closing");
-    const onEnd = (e) => {
-      if (e.target !== overlay || e.animationName !== "ov-out") return;
-      overlay.removeEventListener("animationend", onEnd);
-      finish();
-    };
-    overlay.addEventListener("animationend", onEnd);
-    // fallback
-    closeTimer = setTimeout(() => {
-      overlay.removeEventListener("animationend", onEnd);
-      finish();
-    }, 450);
-  }
-
-  function updateOverlayTrack() {
-    setText(ovTitle, currentTrack.song || "—");
-    setText(ovArtist, currentTrack.artist || "—");
-    if (currentTrack.cover) {
-      const coverChanged = ovCover.getAttribute("src") !== currentTrack.cover;
-      ovCover.src = currentTrack.cover;
-      ovBgArt.src = currentTrack.cover;
-      if (coverChanged) restartAnim(ovCover, "swap");
-    } else {
-      ovCover.removeAttribute("src");
-      ovBgArt.removeAttribute("src");
+      spLink.hidden = true;
+      spLink.removeAttribute("href");
     }
   }
 
@@ -635,80 +641,80 @@ document.addEventListener("DOMContentLoaded", () => {
     el.classList.add(cls);
   }
 
-  // build lyric lines once per track
-  function buildOverlayLyrics() {
-    ovLyricList.textContent = "";
-    lyricEls = [];
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < syncedLyrics.length; i++) {
-      const el = document.createElement("div");
-      el.className = "ov-line future";
-      el.textContent = syncedLyrics[i].text;
-      frag.appendChild(el);
-      lyricEls.push(el);
+  function renderActivity() {
+    const activity = currentActivities[activityIndex];
+    if (!activity) return;
+
+    const label = ACTIVITY_LABELS[activity.type] || "Playing";
+    gameLabelEl.textContent = currentActivities.length > 1
+      ? `${label} · ${activityIndex + 1}/${currentActivities.length}`
+      : label;
+    setText(gameEl, activity.name || "—");
+    setText(detailsEl, [activity.details, activity.state].filter(Boolean).join(" • ") || "—");
+
+    const start = activity.timestamps?.start;
+    if (start != null && start <= Date.now()) {
+      elapsedEl.textContent = formatElapsed(Date.now() - start);
+      elapsedEl.hidden = false;
+    } else {
+      elapsedEl.hidden = true;
+      elapsedEl.textContent = "";
     }
-    ovLyricList.appendChild(frag);
+
+    const iconUrl = activityAssetUrl(activity, "large") || activityAssetUrl(activity, "small");
+    if (iconUrl) {
+      if (gameIcon.getAttribute("src") !== iconUrl) gameIcon.src = iconUrl;
+      gameIcon.hidden = false;
+    } else {
+      gameIcon.hidden = true;
+    }
   }
 
-  function renderOverlayLyrics(idx) {
-    if (overlay.hidden) return;
+  function stopActivityTicker() {
+    if (activityTimer) {
+      clearInterval(activityTimer);
+      activityTimer = null;
+    }
+    activityTicks = 0;
+  }
 
-    // no lyrics: show message
-    if (!syncedLyrics.length) {
-      ovLyricList.textContent = "";
-      lyricEls = [];
-      builtLyricsRef = null;
-      const msg = document.createElement("div");
-      msg.className = "ov-line future";
-      msg.textContent = lyricsStatus.textContent || "No synced lyrics for this track";
-      ovLyricList.appendChild(msg);
+  function updateActivities(activities) {
+    currentActivities = activities;
+    const signature = activities.map(a => [
+      a.type, a.name, a.details, a.state,
+      a.timestamps?.start ?? "", a.application_id ?? "",
+      activityAssetUrl(a, "large") || "", activityAssetUrl(a, "small") || ""
+    ].join("|")).join("||");
 
-      const msgOffset = Math.round(ovLyrics.clientHeight / 2 - (msg.offsetTop + msg.offsetHeight / 2));
-      ovLyricList.style.transition = "none";
-      ovLyricList.style.transform = `translateY(${msgOffset}px)`;
+    if (signature !== activitySignature) {
+      activitySignature = signature;
+      activityIndex = 0;
+    } else if (activityIndex >= activities.length) {
+      activityIndex = 0;
+    }
 
-      ovBgPrev.textContent = "";
-      ovBgCur.textContent = currentTrack.song || "";
-      ovBgNext.textContent = currentTrack.artist || "";
-      restartAnim(ovBgLyrics);
+    stopActivityTicker();
+    if (!activities.length) {
+      gameLabelEl.textContent = "Playing";
+      setText(gameEl, "Not playing any game right now");
+      setText(detailsEl, "—");
+      elapsedEl.hidden = true;
+      elapsedEl.textContent = "";
+      gameIcon.hidden = true;
       return;
     }
 
-    // new track = rebuild
-    let instant = false;
-    if (builtLyricsRef !== syncedLyrics) {
-      buildOverlayLyrics();
-      builtLyricsRef = syncedLyrics;
-      instant = true;
-    }
-
-    for (let i = 0; i < lyricEls.length; i++) {
-      const cls = i < idx ? "ov-line past" : i === idx ? "ov-line current" : "ov-line future";
-      if (lyricEls[i].className !== cls) lyricEls[i].className = cls;
-    }
-
-    // center active line
-    const centerIdx = idx >= 0 && idx < lyricEls.length ? idx : 0;
-    const el = lyricEls[centerIdx];
-    if (el) {
-      const offset = Math.round(ovLyrics.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2));
-      if (instant) {
-        ovLyricList.style.transition = "none";
-        ovLyricList.style.transform = `translateY(${offset}px)`;
-        void ovLyricList.offsetHeight;
-        ovLyricList.style.transition = "";
-      } else {
-        ovLyricList.style.transform = `translateY(${offset}px)`;
+    renderActivity();
+    activityTimer = window.setInterval(() => {
+      activityTicks++;
+      if (currentActivities.length > 1 && activityTicks * 1000 >= ACTIVITY_ROTATE_MS) {
+        activityTicks = 0;
+        activityIndex = (activityIndex + 1) % currentActivities.length;
       }
-    }
-
-    ovBgPrev.textContent = idx > 0 ? syncedLyrics[idx - 1].text : "";
-    ovBgCur.textContent = idx >= 0 ? syncedLyrics[idx].text : syncedLyrics[0].text;
-    ovBgNext.textContent = idx + 1 < syncedLyrics.length ? syncedLyrics[idx + 1].text : "";
-    restartAnim(ovBgLyrics);
+      renderActivity();
+    }, 1000);
   }
 
-  // apply presence (ws + rest)
   function applyPresence(data) {
     if (!data) return;
 
@@ -716,10 +722,18 @@ document.addEventListener("DOMContentLoaded", () => {
     setText(nameEl, user?.global_name || user?.username || "—");
     avatar.src = discordAvatarUrl(user);
 
-    // status
     const st = data.discord_status || "offline";
     dot.style.background = statusColor[st] || statusColor.offline;
     statusText.textContent = statusLabel(st);
+
+    const platforms = [];
+    if (data.active_on_discord_desktop) platforms.push("Desktop");
+    if (data.active_on_discord_mobile) platforms.push("Mobile");
+    if (data.active_on_discord_web) platforms.push("Web");
+    rpcPill.title = platforms.length ? `Active on ${platforms.join(", ")}` : "";
+
+    const activities = data.activities || [];
+    renderCustomStatus(findCustomStatus(activities));
 
     // idle/dnd users can still be listening
     const showBlocks = st !== "offline";
@@ -730,7 +744,6 @@ document.addEventListener("DOMContentLoaded", () => {
       clearLyrics();
     }
 
-    // spotify
     if (showBlocks && data.spotify?.track_id) {
       const spotify = data.spotify;
       setText(spTrack, spotify.song || "—");
@@ -739,22 +752,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const start = spotify.timestamps?.start ?? null;
       const end = spotify.timestamps?.end ?? null;
-      const duration = start != null && end != null && end > start
-        ? Math.round((end - start) / 1000)
-        : 0;
+      const hasTiming = start != null && end != null && end > start;
+      const duration = hasTiming ? Math.round((end - start) / 1000) : 0;
 
       currentTrack = {
         id: spotify.track_id,
         song: spotify.song || "",
         artist: spotify.artist || "",
         album: spotify.album || "",
-        cover: spotify.album_art_url || null,
-        duration
+        duration,
+        startMs: hasTiming ? start : null,
+        endMs: hasTiming ? end : null
       };
-      setPlayable(true);
-      if (!overlay.hidden) updateOverlayTrack();
+      setSpotifyLink(spotify.track_id);
 
-      // lyrics sync
+      if (hasTiming) {
+        spProgress.hidden = false;
+        startProgressTicker();
+      } else {
+        hideSpotifyProgress();
+      }
+
       spotifyStartMs = start;
       if (spotifyStartMs == null) {
         clearLyrics();
@@ -767,55 +785,44 @@ document.addEventListener("DOMContentLoaded", () => {
       setText(spTrack, "Not listening to anything right now");
       setText(spArtist, "—");
       setAlbumArt(null);
-      currentTrack = { id: "", song: "", artist: "", album: "", cover: null, duration: 0 };
-      setPlayable(false);
+      hideSpotifyProgress();
+      setSpotifyLink(null);
+      currentTrack = { id: "", song: "", artist: "", album: "", duration: 0, startMs: null, endMs: null };
       clearLyrics();
     }
 
-    // game
-    const game = pickGame(data.activities || []);
-    if (game) {
-      setText(gameEl, game.name || "—");
-      setText(detailsEl, [game.details, game.state].filter(Boolean).join(" • ") || "—");
-      const iconUrl = activityAssetUrl(game, "large") || activityAssetUrl(game, "small");
-      if (iconUrl) {
-        gameIcon.src = iconUrl;
-        gameIcon.hidden = false;
-      } else {
-        gameIcon.hidden = true;
-      }
-    } else {
-      setText(gameEl, "Not playing any game right now");
-      setText(detailsEl, "—");
-      gameIcon.hidden = true;
-    }
+    updateActivities(showBlocks ? pickActivities(activities) : []);
   }
 
   function applyError() {
     statusText.textContent = "Error";
     dot.style.background = statusColor.offline;
-    setText(detailsEl, "Couldn't load presence");
+    rpcPill.removeAttribute("title");
+    renderCustomStatus(null);
+    updateActivities([]);
     setText(gameEl, "Not playing any game right now");
+    setText(detailsEl, "Couldn't load presence");
+    elapsedEl.hidden = true;
     gameIcon.hidden = true;
     setText(spTrack, "Not listening to anything right now");
     setText(spArtist, "—");
     setAlbumArt(null);
-    currentTrack = { id: "", song: "", artist: "", album: "", cover: null, duration: 0 };
-    setPlayable(false);
+    hideSpotifyProgress();
+    setSpotifyLink(null);
+    currentTrack = { id: "", song: "", artist: "", album: "", duration: 0, startMs: null, endMs: null };
     clearLyrics();
   }
 
 
-  // websocket
   let ws = null;
   let heartbeatInterval = null;
   let wsConnected = false;
   let reconnectTimeout = null;
-  let reconnectDelay = 1000; // backoff start
+  let reconnectDelay = 1000;
 
   function connectWebSocket() {
     if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
-      return; // already connecting
+      return;
     }
 
     try {
@@ -828,7 +835,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ws.onopen = () => {
       console.log("[Lanyard WS] Connected");
-      reconnectDelay = 1000; // reset backoff
+      reconnectDelay = 1000;
     };
 
     ws.onmessage = (event) => {
@@ -840,20 +847,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       switch (msg.op) {
-        // hello: heartbeat interval
         case 1:
           startHeartbeat(msg.d.heartbeat_interval);
-          // subscribe to user
           ws.send(JSON.stringify({
             op: 2,
             d: { subscribe_to_id: USER_ID }
           }));
           break;
 
-        // presence events
         case 0:
           wsConnected = true;
-          stopRESTFallback(); // ws live
+          stopRESTFallback();
           if (msg.t === "INIT_STATE" || msg.t === "PRESENCE_UPDATE") {
             applyPresence(msg.d);
           }
@@ -866,13 +870,11 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     ws.onclose = (e) => {
-      if (ws !== e.target) return; // stale socket
+      if (ws !== e.target) return;
       console.log(`[Lanyard WS] Closed (code ${e.code}). Reconnecting in ${reconnectDelay}ms...`);
       wsConnected = false;
       stopHeartbeat();
-      // poll while reconnecting
       startRESTFallback();
-      // reconnect w/ backoff
       reconnectTimeout = setTimeout(() => {
         reconnectDelay = Math.min(reconnectDelay * 2, 30000);
         connectWebSocket();
@@ -896,7 +898,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // rest fallback
   let restPollId = null;
 
   async function restUpdate() {
@@ -913,9 +914,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function startRESTFallback() {
-    if (restPollId) return; // already running
+    if (restPollId) return;
     console.log("[Lanyard] Starting REST fallback polling");
-    restUpdate(); // immediate first fetch
+    restUpdate();
     restPollId = setInterval(restUpdate, 5000);
   }
 
@@ -927,38 +928,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // init
-  // first fetch so card isn't empty
   restUpdate();
   connectWebSocket();
 
-  // overlay controls
-  rpcSpotifyBlock.addEventListener("click", openOverlay);
-  rpcSpotifyBlock.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openOverlay();
-    }
-  });
-  ovClose.addEventListener("click", closeOverlay);
-  overlay.addEventListener("click", (e) => {
-    if (e.target.closest(".ov-content")) return;
-    closeOverlay();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !overlay.hidden) closeOverlay();
-  });
-
-  // tab visible: check connection
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      if (!wsConnected) {
-        restUpdate();
-        // reconnect now
-        if (reconnectTimeout) clearTimeout(reconnectTimeout);
-        reconnectDelay = 1000;
-        connectWebSocket();
-      }
+    if (document.hidden) {
+      stopLyricsTicker();
+      stopProgressTicker();
+      return;
+    }
+    if (syncedLyrics.length && spotifyStartMs != null) startLyricsTicker();
+    if (!spProgress.hidden) startProgressTicker();
+    if (!wsConnected) {
+      restUpdate();
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      reconnectDelay = 1000;
+      connectWebSocket();
     }
   });
 });

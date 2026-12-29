@@ -1,6 +1,5 @@
 "use strict";
 
-// game card toggle
 document.addEventListener("DOMContentLoaded", () => {
   const triggers = document.querySelectorAll(".game-trigger");
 
@@ -12,10 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       const open = listItem.classList.toggle("active");
       trigger.setAttribute("aria-expanded", String(open));
-      if (open) {
-        // tell lazy loaders the card opened
-        listItem.dispatchEvent(new CustomEvent("gamecard:open", { bubbles: true }));
-      }
+      listItem.dispatchEvent(new CustomEvent(open ? "gamecard:open" : "gamecard:close", { bubbles: true }));
     };
 
     trigger.addEventListener("click", toggleCard);

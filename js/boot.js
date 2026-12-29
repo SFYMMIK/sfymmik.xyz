@@ -1,4 +1,3 @@
-// fade in only when js runs
 document.documentElement.classList.add("js");
 
 // null = follow the OS, "off" = user disabled, "force" = user forced it back on
@@ -49,7 +48,6 @@ setTimeout(() => {
 document.addEventListener("DOMContentLoaded", () => {
   document.body.classList.add("loaded");
 
-  // linkback tabs
   const tabBmpr = document.getElementById("tabBmpr");
   const tabImg = document.getElementById("tabImg");
   const codeBmpr = document.getElementById("codeBmpr");
@@ -68,7 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
   tabBmpr?.addEventListener("click", () => selectTab(true));
   tabImg?.addEventListener("click", () => selectTab(false));
 
-  // stop animations toggle
   const motionToggle = document.getElementById("motionToggle");
   if (motionToggle) {
     const syncButton = () => {
@@ -95,23 +92,21 @@ document.addEventListener("DOMContentLoaded", () => {
     motionToggle.addEventListener("click", () => {
       if (motionIsReduced()) {
         if (motionQuery.matches) {
-          // user wants animations despite reduced-motion
           motionChoice = "force";
           try {
             window.localStorage.setItem(MOTION_STORE_KEY, "force");
-          } catch (e) { /* ignore */ }
+          } catch (e) {}
         } else {
-          // back to following the OS
           motionChoice = null;
           try {
             window.localStorage.removeItem(MOTION_STORE_KEY);
-          } catch (e) { /* ignore */ }
+          } catch (e) {}
         }
       } else {
         motionChoice = "off";
         try {
           window.localStorage.setItem(MOTION_STORE_KEY, "1");
-        } catch (e) { /* ignore */ }
+        } catch (e) {}
       }
       applyMotionState();
     });

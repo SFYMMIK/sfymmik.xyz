@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // shared background loop; pauses when hidden, reduced motion, or overlay is open
+  // shared background loop; pauses when hidden or motion is off
   class BackgroundLoop {
     constructor(draw, fps) {
       this.draw = draw;
@@ -27,7 +27,6 @@
     canRun() {
       if (!document.body) return false;
       return !document.hidden
-        && !document.body.classList.contains("overlay-open")
         && !document.documentElement.matches(".reduced-motion, .motion-off");
     }
 
@@ -74,23 +73,29 @@
 
   window.BgLoop = BackgroundLoop;
 
-  // background engines
-  const backgrounds = [
-    "js/bg/matrix.js",
-    "js/bg/constellation.js",
-    "js/bg/flowfield.js",
-    "js/bg/swarm.js",
-    "js/bg/ripples.js",
-    "js/bg/starfield.js",
-    "js/bg/raindrops.js",
-    "js/bg/hexagons.js",
-    "js/bg/boids.js"
+  const BACKGROUNDS = [
+    { id: "eyes", src: "js/bg/eyes.js" },
+    { id: "astolfo", src: "js/bg/astolfo.js" },
+    { id: "constellation", src: "js/bg/constellation.js" },
+    { id: "rain", src: "js/bg/rain.js" }
   ];
 
   let started = false;
 
-  function loadRandomBackground() {
-    // skip if motion is off
+  function pickBackground() {
+    // optional preview override: ?bg=eyes|astolfo|constellation|rain
+    try {
+      const requested = new URLSearchParams(window.location.search).get("bg");
+      if (requested) {
+        const match = BACKGROUNDS.find((bg) => bg.id === requested.toLowerCase());
+        if (match) return match;
+      }
+    } catch (e) {}
+
+    return BACKGROUNDS[Math.floor(Math.random() * BACKGROUNDS.length)];
+  }
+
+  function loadBackground() {
     if (document.documentElement.matches(".reduced-motion, .motion-off")) {
       console.log("[animations] Motion disabled by preference. Background animations disabled.");
       return;
@@ -98,38 +103,41 @@
     if (started) return;
     started = true;
 
-    // pick one
-    const randomIndex = Math.floor(Math.random() * backgrounds.length);
-    const selectedBg = backgrounds[randomIndex];
+    const selectedBg = pickBackground();
 
-    console.log(`[animations] Loading random background: ${selectedBg}`);
+    console.log(`[animations] Loading background: ${selectedBg.id} (${selectedBg.src})`);
 
-    // load it
     const script = document.createElement("script");
 
-    script.src = selectedBg;
+    script.src = selectedBg.src;
 
     script.async = true;
 
     script.onerror = () => {
-      console.warn(`[animations] Failed to load background: ${selectedBg}`);
+      console.warn(`[animations] Failed to load background: ${selectedBg.src}`);
       started = false;
     };
 
     document.body.appendChild(script);
   }
 
-  // go
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", loadRandomBackground);
-  } else {
-    loadRandomBackground();
+  function scheduleBackground() {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(loadBackground, { timeout: 1200 });
+    } else {
+      window.setTimeout(loadBackground, 200);
+    }
   }
 
-  // start one if motion comes back on
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleBackground);
+  } else {
+    scheduleBackground();
+  }
+
   window.addEventListener("motionchange", () => {
     if (!document.documentElement.matches(".reduced-motion, .motion-off")) {
-      loadRandomBackground();
+      loadBackground();
     }
   });
 })();

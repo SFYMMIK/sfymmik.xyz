@@ -1,7 +1,5 @@
 "use strict";
 
-// age counter
-// birth date (local time)
 const BIRTH_DATE = new Date("2010-09-04T00:00:00");
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -15,7 +13,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const now = Date.now();
     const age = (now - BIRTH_DATE.getTime()) / YEAR_MS;
 
-    // days until birthday (tooltip)
     const next = new Date(BIRTH_DATE);
     next.setFullYear(new Date(now).getFullYear());
     if (now > next.getTime()) next.setFullYear(next.getFullYear() + 1);
@@ -27,7 +24,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // slow down when motion is off
   function calm() {
     return document.documentElement.matches(".reduced-motion, .motion-off");
   }
